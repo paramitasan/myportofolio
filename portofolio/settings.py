@@ -10,13 +10,14 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
-from pathlib import Path
 import os
+from pathlib import Path
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 load_dotenv()
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "paramita-santoso-myportofolio.pws.cs.ui.ac.id"]
-PRODUCTION = os.getenv('PRODUCTION', 'False').lower() == True
+PRODUCTION = os.getenv('PRODUCTION', 'False').lower() == 'true'
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -26,10 +27,14 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure--4)obn##%zq@2-2g%39jl_jpjbls_u8nou73ygx)po&lwg-rc1'
+SECRET_KEY = os.getenv('SECRET_KEY', '')
+if not SECRET_KEY:
+    if PRODUCTION:
+        raise ImproperlyConfigured('Set the SECRET_KEY environment variable on PWS.')
+    SECRET_KEY = 'django-insecure-local-only-never-use-this-key-in-production'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv('DEBUG', str(not PRODUCTION)).lower() == 'true'
 
 # security for deleting and adding things
 SECRET_PASSCODE = os.getenv("SECRET_PASSCODE", "fallback_secret")
@@ -44,6 +49,8 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     "main",
     "rest_framework",
+    "rest_framework.authtoken",
+    "corsheaders",
 ]
 
 CSRF_TRUSTED_ORIGINS = ["https://paramita-santoso-myportofolio.pws.cs.ui.ac.id"]
@@ -52,12 +59,22 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework.authentication.SessionAuthentication",
+        "rest_framework.authentication.TokenAuthentication",
+    ],
+}
+
+CORS_ALLOW_ALL_ORIGINS = True if not PRODUCTION else False
 
 ROOT_URLCONF = 'portofolio.urls'
 
